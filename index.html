@@ -545,7 +545,7 @@ input[type=number]{width:64px;font-family:var(--f-mono);font-variant-numeric:tab
   <div class="gpanel" role="dialog" aria-modal="true" aria-labelledby="gTitle">
     <div class="ghead"><h2 id="gTitle">귀 훈련</h2><button class="btn ghost sm" id="gClose">닫기</button></div>
     <div class="seg trseg" id="trainSeg"><button data-v="wave" aria-selected="true">파형</button><button data-v="eq" aria-selected="false">EQ</button><button data-v="comp" aria-selected="false">컴프</button><button data-v="rev" aria-selected="false">리버브</button><button data-v="filt" aria-selected="false">필터</button><button data-v="pan" aria-selected="false">패닝</button></div>
-    <div class="row" id="srcRow" hidden><label class="fld"><span>들을 소리</span><select id="eSrc"><option value="beat">기본 비트</option><option value="pink">핑크 노이즈</option><option value="file">내 음악 파일</option></select></label>
+    <div class="row" id="srcRow" hidden><label class="fld"><span>들을 소리</span><select id="eSrc"><option value="song">해피엔딩 (윤현수)</option><option value="beat">기본 비트</option><option value="pink">핑크 노이즈</option><option value="file">내 음악 파일</option></select></label>
       <label class="file efile" id="eFileLab" hidden>음악 파일 올리기 (wav, mp3)<input type="file" id="eFile" accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg"></label>
       <span class="hint" id="eFileName"></span></div>
     <div class="tpane" id="trWave">
@@ -2311,7 +2311,7 @@ document.querySelectorAll('#trainSeg button').forEach(b=>b.addEventListener('cli
 
 // ---------- EQ frequency game ----------
 const EBANDS={1:[100,1000,10000],2:[100,300,1000,3000,10000],3:[31,63,125,250,500,1000,2000,4000,8000,16000]};
-const E={lv:1,gain:12,dir:'boost',src:'beat',q:0,total:10,ok:0,streak:0,cur:null,curDir:1,answered:false,bypass:false,nodes:null,bufs:{},best:{}};
+const E={lv:1,gain:12,dir:'boost',src:'song',q:0,total:10,ok:0,streak:0,cur:null,curDir:1,answered:false,bypass:false,nodes:null,bufs:{},best:{}};
 try{ E.best=JSON.parse(localStorage.getItem('hwaeum:eqbest')||'{}')||{}; }catch(e){}
 const fLabel=f=>f>=1000?`${f/1000}k`:String(f);
 function eTip(f){
@@ -2366,6 +2366,11 @@ async function makeBeat(){
 async function eBuffer(){
   const ctx=ac();
   if(E.src==='pink'){ if(!E.bufs.pink||E.bufs.pink.sampleRate!==ctx.sampleRate) E.bufs.pink=makePink(ctx); return E.bufs.pink; }
+  if(E.src==='song'){
+    if(!E.bufs.song){ const fb=[$('#eFb'),$('#fFb')]; fb.forEach(x=>{ if(x) x.textContent='해피엔딩을 불러오는 중이에요…'; });
+      try{ const r=await fetch('audio/happy-ending.mp3'); if(!r.ok) throw 0; E.bufs.song=await ctx.decodeAudioData(await r.arrayBuffer()); }
+      catch(e){ fb.forEach(x=>{ if(x) x.textContent='해피엔딩을 불러오지 못했어요. 들을 소리를 기본 비트로 바꿔 주세요.'; }); return null; } }
+    return E.bufs.song; }
   if(E.src==='beat'){ if(!E.bufs.beat){ $('#eFb').textContent='기본 비트를 만드는 중이에요…'; E.bufs.beat=await makeBeat(); } return E.bufs.beat; }
   return E.bufs.file||null;
 }
@@ -2382,7 +2387,7 @@ function eApplyAB(fast){
 }
 async function eStartAudio(){
   const buf=await eBuffer();
-  if(!buf){ $('#eFb').textContent='음악 파일을 먼저 올려 주세요.'; $('#eFb').className='gfb'; return false; }
+  if(!buf){ if(E.src==='file'){ $('#eFb').textContent='음악 파일을 먼저 올려 주세요.'; $('#eFb').className='gfb'; } return false; }
   eStopAudio(); const ctx=ac();
   const src=ctx.createBufferSource(); src.buffer=buf; src.loop=true;
   const eq=ctx.createBiquadFilter(); eq.type='peaking'; eq.gain.value=0;
@@ -2390,7 +2395,7 @@ async function eStartAudio(){
   lim.threshold.value=-3; lim.knee.value=0; lim.ratio.value=20; lim.attack.value=.002; lim.release.value=.15;
   master.gain.setValueAtTime(0,ctx.currentTime); master.gain.setTargetAtTime(.8,ctx.currentTime,.03);
   src.connect(dry); src.connect(eq); eq.connect(wet); dry.connect(lim); wet.connect(lim); lim.connect(master); master.connect(ctx.destination);
-  const off=E.src==='file'&&buf.duration>12?Math.random()*(buf.duration-10):0;
+  const off=(E.src==='file'||E.src==='song')&&buf.duration>12?Math.random()*(buf.duration-10):0;
   src.start(ctx.currentTime+.02,off);
   E.nodes={src,eq,dry,wet,master}; eApplyEq(); eApplyAB(true);
   $('#eStop').disabled=false; $('#eAB').disabled=false; return true;
@@ -2539,7 +2544,7 @@ function fApplyAB(fast){
 }
 async function fStartAudio(){
   const buf=await eBuffer();
-  if(!buf){ $('#fFb').className='gfb'; $('#fFb').textContent='음악 파일을 먼저 올려 주세요.'; return false; }
+  if(!buf){ if(E.src==='file'){ $('#fFb').className='gfb'; $('#fFb').textContent='음악 파일을 먼저 올려 주세요.'; } return false; }
   fStopAudio(); const ctx=ac();
   const src=ctx.createBufferSource(); src.buffer=buf; src.loop=true;
   const fx=fG().make(ctx), dry=ctx.createGain(), wet=ctx.createGain(), lim=ctx.createDynamicsCompressor(), master=ctx.createGain();
@@ -2547,7 +2552,7 @@ async function fStartAudio(){
   master.gain.setValueAtTime(0,ctx.currentTime); master.gain.setTargetAtTime(.8,ctx.currentTime,.03);
   if(fx.dry){ src.connect(fx.dry); fx.dry.connect(dry); } else src.connect(dry);
   src.connect(fx.inp); fx.out.connect(wet); dry.connect(lim); wet.connect(lim); lim.connect(master); master.connect(ctx.destination);
-  const off=E.src==='file'&&buf.duration>12?Math.random()*(buf.duration-10):0; src.start(ctx.currentTime+.02,off);
+  const off=(E.src==='file'||E.src==='song')&&buf.duration>12?Math.random()*(buf.duration-10):0; src.start(ctx.currentTime+.02,off);
   F.nodes={src,fx,dry,wet,master}; if(F.cur!=null) fApply(fOpts()[F.cur]); else fApply(fOpts()[0]);
   fApplyAB(true); $('#fStop').disabled=false; $('#fAB').disabled=false; return true;
 }
