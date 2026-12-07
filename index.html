@@ -545,7 +545,7 @@ input[type=number]{width:64px;font-family:var(--f-mono);font-variant-numeric:tab
   <div class="gpanel" role="dialog" aria-modal="true" aria-labelledby="gTitle">
     <div class="ghead"><h2 id="gTitle">귀 훈련</h2><button class="btn ghost sm" id="gClose">닫기</button></div>
     <div class="seg trseg" id="trainSeg"><button data-v="wave" aria-selected="true">파형</button><button data-v="eq" aria-selected="false">EQ</button><button data-v="comp" aria-selected="false">컴프</button><button data-v="rev" aria-selected="false">리버브</button><button data-v="filt" aria-selected="false">필터</button><button data-v="pan" aria-selected="false">패닝</button></div>
-    <div class="row" id="srcRow" hidden><label class="fld"><span>들을 소리</span><select id="eSrc"><option value="song">해피엔딩 (윤현수)</option><option value="beat">기본 비트</option><option value="pink">핑크 노이즈</option><option value="file">내 음악 파일</option></select></label>
+    <div class="row" id="srcRow" hidden><label class="fld"><span>들을 소리</span><select id="eSrc"><option value="song">함께 해피엔딩 (욘쑤)</option><option value="beat">기본 비트</option><option value="pink">핑크 노이즈</option><option value="file">내 음악 파일</option></select></label>
       <label class="file efile" id="eFileLab" hidden>음악 파일 올리기 (wav, mp3)<input type="file" id="eFile" accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg"></label>
       <span class="hint" id="eFileName"></span></div>
     <div class="tpane" id="trWave">
@@ -2367,9 +2367,9 @@ async function eBuffer(){
   const ctx=ac();
   if(E.src==='pink'){ if(!E.bufs.pink||E.bufs.pink.sampleRate!==ctx.sampleRate) E.bufs.pink=makePink(ctx); return E.bufs.pink; }
   if(E.src==='song'){
-    if(!E.bufs.song){ const fb=[$('#eFb'),$('#fFb')]; fb.forEach(x=>{ if(x) x.textContent='해피엔딩을 불러오는 중이에요…'; });
+    if(!E.bufs.song){ const fb=[$('#eFb'),$('#fFb')]; fb.forEach(x=>{ if(x) x.textContent='함께 해피엔딩을 불러오는 중이에요…'; });
       try{ const r=await fetch('audio/happy-ending.mp3'); if(!r.ok) throw 0; E.bufs.song=await ctx.decodeAudioData(await r.arrayBuffer()); }
-      catch(e){ fb.forEach(x=>{ if(x) x.textContent='해피엔딩을 불러오지 못했어요. 들을 소리를 기본 비트로 바꿔 주세요.'; }); return null; } }
+      catch(e){ fb.forEach(x=>{ if(x) x.textContent='함께 해피엔딩을 불러오지 못했어요. 들을 소리를 기본 비트로 바꿔 주세요.'; }); return null; } }
     return E.bufs.song; }
   if(E.src==='beat'){ if(!E.bufs.beat){ $('#eFb').textContent='기본 비트를 만드는 중이에요…'; E.bufs.beat=await makeBeat(); } return E.bufs.beat; }
   return E.bufs.file||null;
