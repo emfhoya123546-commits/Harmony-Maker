@@ -150,6 +150,10 @@ input[type=number]{width:64px;font-family:var(--f-mono);font-variant-numeric:tab
 .gbtn.eb{gap:0;padding:12px 4px}
 .gbtn.eb b{font:600 17px var(--f-mono)}
 .gbtn.eb small{font-size:11px;color:var(--ink3);font-weight:500}
+.gbtn.fb{padding:14px 8px;font-size:14px;text-align:center;justify-content:center;min-height:52px}
+.panrow .gbtn.fb{padding:12px 2px;font:600 13px var(--f-mono)}
+@media (max-width:520px){.panrow{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
+.trseg button{padding-inline:2px}
 .efile{padding:6px 10px;flex-direction:row;align-items:center;gap:8px}
 .efile input{max-width:180px}
 .gbody a{color:var(--mel)}
@@ -529,8 +533,9 @@ input[type=number]{width:64px;font-family:var(--f-mono);font-variant-numeric:tab
       <li><b>되돌리기</b> · Ctrl+Z로 거의 모든 작업을 되돌릴 수 있어요. Space는 재생/정지예요.</li>
     </ul></div></details>
     <details class="guide"><summary>귀 훈련</summary><div class="gbody"><ul class="hlist">
-      <li>오른쪽 위 분홍 버튼이에요. 게임이 두 가지 있어요.</li>
+      <li>오른쪽 위 분홍 버튼이에요. 게임이 여섯 가지 있어요.</li>
       <li><b>신스 파형 맞추기</b> · 소리를 듣고 사인, 삼각, 사각, 톱니, 펄스, 슈퍼쏘 중 무엇인지 맞혀요. 연습 듣기에서 하나씩 먼저 들어 보세요.</li>
+      <li><b>컴프 · 리버브 · 필터 · 패닝</b> · 컴프가 얼마나 걸렸는지, 리버브 종류와 길이, 필터가 어디서 깎였는지, 소리가 어디에 놓였는지 맞혀요. 패닝은 꼭 헤드폰으로 하세요.</li>
       <li><b>EQ 주파수 맞추기</b> · 한 대역을 올리거나 깎은 소리를 듣고 몇 Hz인지 맞혀요. "원본으로 듣기"와 번갈아 들으며 비교하고, 내 음악 파일로도 연습할 수 있어요. 헤드폰이나 모니터 스피커로 하는 게 좋아요.</li>
     </ul></div></details>
     <div class="grow"><label class="chk"><input type="checkbox" id="hNoAuto"> 다음부터 처음 열 때 이 안내 안 보기</label><button class="btn primary" id="hDone" style="margin-left:auto">시작하기</button></div>
@@ -539,7 +544,10 @@ input[type=number]{width:64px;font-family:var(--f-mono);font-variant-numeric:tab
 <div class="gov" id="gameOv" hidden>
   <div class="gpanel" role="dialog" aria-modal="true" aria-labelledby="gTitle">
     <div class="ghead"><h2 id="gTitle">귀 훈련</h2><button class="btn ghost sm" id="gClose">닫기</button></div>
-    <div class="seg trseg" id="trainSeg"><button data-v="wave" aria-selected="true">신스 파형 맞추기</button><button data-v="eq" aria-selected="false">EQ 주파수 맞추기</button></div>
+    <div class="seg trseg" id="trainSeg"><button data-v="wave" aria-selected="true">파형</button><button data-v="eq" aria-selected="false">EQ</button><button data-v="comp" aria-selected="false">컴프</button><button data-v="rev" aria-selected="false">리버브</button><button data-v="filt" aria-selected="false">필터</button><button data-v="pan" aria-selected="false">패닝</button></div>
+    <div class="row" id="srcRow" hidden><label class="fld"><span>들을 소리</span><select id="eSrc"><option value="beat">기본 비트</option><option value="pink">핑크 노이즈</option><option value="file">내 음악 파일</option></select></label>
+      <label class="file efile" id="eFileLab" hidden>음악 파일 올리기 (wav, mp3)<input type="file" id="eFile" accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg"></label>
+      <span class="hint" id="eFileName"></span></div>
     <div class="tpane" id="trWave">
     <div class="gopts">
       <div class="seg" id="gMode"><button data-v="game" aria-selected="true">게임</button><button data-v="learn" aria-selected="false">연습 듣기</button></div>
@@ -555,13 +563,16 @@ input[type=number]{width:64px;font-family:var(--f-mono);font-variant-numeric:tab
         <div class="seg" id="eLv"><button data-v="1" aria-selected="true">쉬움 · 3대역</button><button data-v="2" aria-selected="false">보통 · 5대역</button><button data-v="3" aria-selected="false">어려움 · 10대역</button></div>
         <div class="seg" id="eGain"><button data-v="12" aria-selected="true">12dB</button><button data-v="9" aria-selected="false">9dB</button><button data-v="6" aria-selected="false">6dB</button><button data-v="3" aria-selected="false">3dB</button></div>
         <div class="seg" id="eDir"><button data-v="boost" aria-selected="true">부스트만</button><button data-v="mix" aria-selected="false">부스트·컷 섞기</button></div>
-        <div class="row"><label class="fld"><span>들을 소리</span><select id="eSrc"><option value="beat">기본 비트</option><option value="pink">핑크 노이즈</option><option value="file">내 음악 파일</option></select></label>
-          <label class="file efile" id="eFileLab" hidden>음악 파일 올리기 (wav, mp3)<input type="file" id="eFile" accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg"></label>
-          <span class="hint" id="eFileName"></span></div>
       </div>
       <div class="grow"><button class="btn primary" id="ePlay">▶ 문제 듣기</button><button class="btn" id="eAB" disabled aria-pressed="false">원본으로 듣기</button><button class="btn" id="eStop" disabled>■ 정지</button><button class="btn" id="eNext" hidden>다음 문제</button><span class="gscore" id="eScore"></span></div>
       <div class="gans ebands" id="eAns"></div>
       <p class="gfb" id="eFb" aria-live="polite">▶ 문제 듣기를 누르면 한 대역에 EQ가 걸린 소리가 나와요. 처음엔 쉬움, 12dB부터 시작해 보세요.</p>
+    </div>
+    <div class="tpane" id="trFx" hidden>
+      <div class="gopts"><div class="seg" id="fLv"></div></div>
+      <div class="grow"><button class="btn primary" id="fPlay">▶ 문제 듣기</button><button class="btn" id="fAB" disabled aria-pressed="false">원본으로 듣기</button><button class="btn" id="fStop" disabled>■ 정지</button><button class="btn" id="fNext" hidden>다음 문제</button><span class="gscore" id="fScore"></span></div>
+      <div class="gans" id="fAns"></div>
+      <p class="gfb" id="fFb" aria-live="polite"></p>
     </div>
   </div>
 </div>
@@ -2246,7 +2257,7 @@ function gClick(id,btn){
 }
 function gSeg(sel,key,val){ document.querySelectorAll(sel+' button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===String(val)?'true':'false')); }
 function gOpen(){ $('#gameOv').hidden=false; document.body.style.overflow='hidden'; gStart(); gRender(); $('#gFb').textContent='▶ 문제 듣기를 누르면 시작해요. 연습 탭에서는 파형을 하나씩 들어 볼 수 있어요.'; $('#gFb').className='gfb'; $('#gPlay').textContent='▶ 문제 듣기'; setTimeout(()=>$('#gPlay').focus(),30); }
-function gClose(){ eStopAudio(); $('#gameOv').hidden=true; document.body.style.overflow=''; if(GOUT){ try{ GOUT.gain.setTargetAtTime(0,ac().currentTime,.01); }catch(e){} } $('#gameBtn').focus(); }
+function gClose(){ eStopAudio(); fStopAudio(); $('#gameOv').hidden=true; document.body.style.overflow=''; if(GOUT){ try{ GOUT.gain.setTargetAtTime(0,ac().currentTime,.01); }catch(e){} } $('#gameBtn').focus(); }
 $('#gameBtn').addEventListener('click',gOpen);
 $('#gClose').addEventListener('click',gClose);
 $('#gameOv').addEventListener('click',e=>{ if(e.target.id==='gameOv') gClose(); });
@@ -2289,13 +2300,14 @@ document.addEventListener('keydown',e=>{ if(!$('#resetOv').hidden&&e.key==='Esca
 // ---------- ear training: tabs ----------
 function trTab(v){
   document.querySelectorAll('#trainSeg button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v?'true':'false'));
-  $('#trWave').hidden=v!=='wave'; $('#trEq').hidden=v!=='eq';
+  const fx=['comp','rev','filt','pan'].includes(v);
+  $('#trWave').hidden=v!=='wave'; $('#trEq').hidden=v!=='eq'; $('#trFx').hidden=!fx; $('#srcRow').hidden=v==='wave';
   if(v!=='eq') eStopAudio();
+  if(fx) fSetup(v); else fStopAudio();
   if(v!=='wave'&&GOUT){ try{ GOUT.gain.setTargetAtTime(0,ac().currentTime,.01); }catch(e){} }
   try{ localStorage.setItem('hwaeum:trtab',v); }catch(e){}
 }
 document.querySelectorAll('#trainSeg button').forEach(b=>b.addEventListener('click',()=>trTab(b.dataset.v)));
-try{ const v=localStorage.getItem('hwaeum:trtab'); if(v==='eq') trTab('eq'); }catch(e){}
 
 // ---------- EQ frequency game ----------
 const EBANDS={1:[100,1000,10000],2:[100,300,1000,3000,10000],3:[31,63,125,250,500,1000,2000,4000,8000,16000]};
@@ -2436,12 +2448,13 @@ document.querySelectorAll('#eLv button').forEach(b=>b.addEventListener('click',(
 document.querySelectorAll('#eGain button').forEach(b=>b.addEventListener('click',()=>{ E.gain=+b.dataset.v; eSeg('#eGain',E.gain); eChanged(); }));
 document.querySelectorAll('#eDir button').forEach(b=>b.addEventListener('click',()=>{ E.dir=b.dataset.v; eSeg('#eDir',E.dir); eChanged(); }));
 $('#eSrc').addEventListener('change',async e=>{ E.src=e.target.value; $('#eFileLab').hidden=E.src!=='file';
-  if(E.nodes){ const had=E.cur; await eStartAudio(); if(had) eApplyEq(); } });
+  if(E.nodes){ const had=E.cur; await eStartAudio(); if(had) eApplyEq(); }
+  if(F.nodes) await fStartAudio(); });
 $('#eFile').addEventListener('change',async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f) return;
   $('#eFileName').textContent='불러오는 중이에요…';
   try{ E.bufs.file=await ac().decodeAudioData(await f.arrayBuffer()); $('#eFileName').textContent=f.name;
-    if(E.nodes&&E.src==='file') await eStartAudio(); }
+    if(E.nodes&&E.src==='file') await eStartAudio(); if(F.nodes&&E.src==='file') await fStartAudio(); }
   catch(err){ E.bufs.file=null; $('#eFileName').textContent='이 파일은 열 수 없어요. wav나 mp3로 올려 주세요.'; }
 });
 $('#ePlay').addEventListener('click',async()=>{ if(!E.cur||E.answered) await eNew(); else { await eStartAudio(); } });
@@ -2449,6 +2462,147 @@ $('#eNext').addEventListener('click',()=>eNew());
 $('#eAB').addEventListener('click',()=>{ if(!E.nodes) return; E.bypass=!E.bypass; eApplyAB(); });
 $('#eStop').addEventListener('click',()=>{ eStopAudio(); $('#ePlay').textContent=E.cur&&!E.answered?'▶ 이어서 듣기':'▶ 문제 듣기'; });
 eRender();
+
+// ---------- FX ear games: compressor / reverb / filter / pan ----------
+const COMP_T={none:'원본이에요. 드럼을 때리는 맛과 크고 작은 차이가 그대로 살아 있어요.',light:'큰 소리만 살짝 눌러서 고르게 만든 정도예요. 보컬에 흔히 거는 세기예요.',mid:'크고 작은 차이가 확 줄어서 소리가 앞으로 딱 붙어요.',hard:'납작하게 눌려서 숨 쉬듯 일렁이는 펌핑이 들리고, 하이햇이나 잔향 같은 작은 소리가 커져요.',
+  fa:'어택이 빨라서 때리는 순간까지 눌러요. 드럼 앞부분이 뭉개지고 부드러워져요.',sa:'어택이 느려서 때리는 순간은 통과시켜요. 펀치가 오히려 더 강조돼요.',sr:'릴리즈가 짧아서 금방 풀려요. 소리가 일렁이는 펌핑이 잘 들려요.',lr:'릴리즈가 길어서 계속 눌려 있어요. 전체가 묵직하게 눌린 느낌이에요.'};
+const C=(thr,ratio,atk,rel)=>({thr,ratio,atk,rel});
+const REV_T={room:'작은 방 울림이에요. 짧고 자연스러워서 같은 공간에 있는 느낌을 줘요.',plate:'철판 리버브예요. 시작부터 촘촘하고 밝아서 보컬과 스네어에 많이 써요.',hall:'콘서트홀이에요. 살짝 늦게 퍼지고 길고 부드러워요.',church:'성당이에요. 아주 길고 어둡게 꼬리가 남아요.',len:'같은 종류의 리버브를 길이만 바꿨어요. 꼬리가 사라지는 시간에 집중해 보세요.'};
+function filtTip(type,f){
+  if(type==='lowpass'){
+    if(f<=1000) return 'AM 라디오처럼 아주 답답해요. 고음이 거의 다 빠졌어요.';
+    if(f<=2000) return '전화기보다 조금 나은 정도로 먹먹해요.';
+    if(f<=4000) return '이불을 덮은 것처럼 먹먹해요. 하이햇과 치찰음이 사라져요.';
+    if(f<=6000) return '살짝 어두워졌어요. 반짝임이 줄어요.';
+    return '공기감만 살짝 빠졌어요. 차이가 작아서 하이햇 끝을 잘 들어야 해요.';
+  }
+  if(f<=60) return '서브 저음만 빠졌어요. 작은 스피커로는 차이가 거의 안 들려요.';
+  if(f<=120) return '보컬이나 기타에 흔히 거는 정리용 하이패스예요. 붕붕거림만 사라져요.';
+  if(f<=250) return '소리가 얇아지기 시작해요. 라디오 보컬 같은 느낌이에요.';
+  if(f<=500) return '확 얇아져서 전화기 소리에 가까워요.';
+  return '저음이 다 빠져서 깡통 소리가 나요.';
+}
+const fq=f=>f>=1000?`${f/1000}k`:String(f);
+const panL=v=>v===0?'C':(v<0?'L':'R')+Math.round(Math.abs(v)*100);
+const FX={
+  comp:{name:'컴프레서',ab:'원본으로 듣기',hint:'다이내믹이 있는 기본 비트나 내 음악으로 하세요. 노이즈는 크기 변화가 없어서 컴프 차이가 잘 안 들려요.',
+    levels:[
+      {label:'쉬움 · 걸렸나?',opts:[{l:'없음',p:null,t:COMP_T.none},{l:'세게',p:C(-32,10,.003,.1),t:COMP_T.hard}]},
+      {label:'보통 · 얼마나?',opts:[{l:'없음',p:null,t:COMP_T.none},{l:'약하게',p:C(-14,2,.01,.2),t:COMP_T.light},{l:'중간',p:C(-22,4,.008,.15),t:COMP_T.mid},{l:'세게',p:C(-32,10,.003,.1),t:COMP_T.hard}]},
+      {label:'어려움 · 어택·릴리즈',opts:[{l:'빠른 어택 · 짧은 릴리즈',p:C(-30,6,.001,.06),t:COMP_T.fa+' '+COMP_T.sr},{l:'빠른 어택 · 긴 릴리즈',p:C(-30,6,.001,.6),t:COMP_T.fa+' '+COMP_T.lr},{l:'느린 어택 · 짧은 릴리즈',p:C(-30,6,.04,.06),t:COMP_T.sa+' '+COMP_T.sr},{l:'느린 어택 · 긴 릴리즈',p:C(-30,6,.04,.6),t:COMP_T.sa+' '+COMP_T.lr}]}],
+    make(ctx){ const inp=ctx.createGain(), c=ctx.createDynamicsCompressor(), mk=ctx.createGain(); c.knee.value=6; inp.connect(c); c.connect(mk);
+      return {inp,out:mk,set(o){ const p=o.p; if(!p){ c.threshold.value=0; c.ratio.value=1; mk.gain.value=1; return; }
+        c.threshold.value=p.thr; c.ratio.value=p.ratio; c.attack.value=p.atk; c.release.value=p.rel; mk.gain.value=Math.pow(10,Math.abs(p.thr)*(1-1/p.ratio)*.45/20); }}; }},
+  rev:{name:'리버브',ab:'리버브 없이 듣기',hint:'소리가 끝난 뒤 남는 꼬리의 길이, 밝기, 퍼지기 시작하는 순간을 들어 보세요.',
+    levels:[
+      {label:'쉬움 · 3종',opts:[{l:'룸',p:'room',t:REV_T.room},{l:'홀',p:'hall',t:REV_T.hall},{l:'성당',p:'church',t:REV_T.church}]},
+      {label:'보통 · 4종',opts:[{l:'룸',p:'room',t:REV_T.room},{l:'플레이트',p:'plate',t:REV_T.plate},{l:'홀',p:'hall',t:REV_T.hall},{l:'성당',p:'church',t:REV_T.church}]},
+      {label:'어려움 · 길이',opts:[.4,.8,1.6,3.2].map(d=>({l:`${d}초`,p:'len'+d,t:REV_T.len}))}],
+    make(ctx){ const inp=ctx.createGain(), dir=ctx.createGain(), cv=ctx.createConvolver(), wet=ctx.createGain(), out=ctx.createGain(); wet.gain.value=.55;
+      inp.connect(dir); dir.connect(out); inp.connect(cv); cv.connect(wet); wet.connect(out);
+      return {inp,out,set(o){ cv.buffer=revIR(ctx,o.p); }}; }},
+  filt:{name:'필터',ab:'필터 없이 듣기',hint:'로우패스는 위쪽을, 하이패스는 아래쪽을 깎아요. 어디부터 사라졌는지 들어 보세요.',
+    levels:[
+      {label:'쉬움 · 로우패스 3개',opts:[1000,4000,10000].map(f=>({l:`로우패스 ${fq(f)}`,p:{type:'lowpass',f},t:filtTip('lowpass',f)}))},
+      {label:'보통 · 하이패스 5개',opts:[60,120,250,500,1000].map(f=>({l:`하이패스 ${fq(f)}`,p:{type:'highpass',f},t:filtTip('highpass',f)}))},
+      {label:'어려움 · 섞기 6개',opts:[['highpass',100],['highpass',400],['highpass',1000],['lowpass',2000],['lowpass',6000],['lowpass',12000]].map(([type,f])=>({l:`${type==='lowpass'?'로우':'하이'}패스 ${fq(f)}`,p:{type,f},t:filtTip(type,f)}))}],
+    make(ctx){ const inp=ctx.createGain(), a=ctx.createBiquadFilter(), b=ctx.createBiquadFilter(); a.Q.value=b.Q.value=.707; inp.connect(a); a.connect(b);
+      return {inp,out:b,set(o){ const t=ctx.currentTime; [a,b].forEach(x=>{ x.type=o.p.type; x.frequency.setValueAtTime(o.p.f,t); }); }}; }},
+  pan:{name:'패닝',ab:'가운데로 듣기',hint:'꼭 헤드폰으로 하세요. 스피커로는 방 울림 때문에 위치가 흐려져요.',
+    levels:[
+      {label:'쉬움 · 3곳',opts:[-1,0,1]},{label:'보통 · 5곳',opts:[-1,-.5,0,.5,1]},{label:'어려움 · 9곳',opts:[-1,-.75,-.5,-.25,0,.25,.5,.75,1]}].map(L=>({label:L.label,opts:L.opts.map(v=>({l:panL(v),p:v,t:v===0?'가운데예요. 양쪽 귀에 똑같이 들려요.':`${v<0?'왼쪽':'오른쪽'}으로 ${Math.round(Math.abs(v)*100)}만큼 간 소리예요. ${Math.abs(v)===1?'한쪽 귀에서만 들려요.':'가운데와 끝 사이 어디쯤인지 감을 잡아 보세요.'}`}))})),
+    mono(ctx){ const g=ctx.createGain(); g.channelCount=1; g.channelCountMode='explicit'; g.channelInterpretation='speakers'; return g; },
+    make(ctx){ const inp=FX.pan.mono(ctx), pn=ctx.createStereoPanner(); inp.connect(pn);
+      return {inp,out:pn,set(o){ pn.pan.setValueAtTime(o.p,ctx.currentTime); }, dry:FX.pan.mono(ctx)}; }},
+};
+const IRC={};
+function revIR(ctx,key){
+  const ck=key+'@'+ctx.sampleRate; if(IRC[ck]) return IRC[ck];
+  const P={room:{dur:.6,pre:.004,damp:.6,fade:0,er:1},plate:{dur:1.6,pre:0,damp:.12,fade:0},hall:{dur:2.6,pre:.025,damp:.5,fade:.04},church:{dur:5.5,pre:.045,damp:.75,fade:.09}};
+  const p=key.startsWith('len')?{dur:+key.slice(3),pre:.015,damp:.45,fade:.02}:P[key];
+  const sr=ctx.sampleRate, n=Math.ceil((p.pre+p.dur)*sr), b=ctx.createBuffer(2,n,sr), pre=Math.floor(p.pre*sr);
+  for(let c=0;c<2;c++){ const d=b.getChannelData(c); let y=0;
+    for(let i=pre;i<n;i++){ const t=(i-pre)/sr, env=Math.exp(-6.9*t/p.dur)*(p.fade?1-Math.exp(-t/p.fade):1);
+      const a=Math.max(.04,.95*Math.exp(-p.damp*4*t/p.dur)); y+=a*((Math.random()*2-1)-y); d[i]=y*env; }
+    if(p.er) [.007,.011,.017,.023,.031].forEach((s,k)=>{ const i=pre+Math.floor((s+c*.002)*sr); if(i<n) d[i]+=.6-k*.1; });
+  }
+  IRC[ck]=b; return b;
+}
+const F={game:'comp',lv:{},q:0,total:10,ok:0,streak:0,cur:null,answered:false,bypass:false,nodes:null,best:{}};
+try{ F.best=JSON.parse(localStorage.getItem('hwaeum:fxbest')||'{}')||{}; }catch(e){}
+const fG=()=>FX[F.game], fL=()=>F.lv[F.game]||0, fOpts=()=>fG().levels[fL()].opts;
+function fApply(o){ if(F.nodes&&o) F.nodes.fx.set(o); }
+function fApplyAB(fast){
+  const n=F.nodes; if(!n) return; const t=ac().currentTime, k=fast?.001:.015;
+  n.dry.gain.setTargetAtTime(F.bypass?1:0,t,k); n.wet.gain.setTargetAtTime(F.bypass?0:1,t,k);
+  const b=$('#fAB'); b.textContent=F.bypass?'효과 걸어서 듣기':fG().ab; b.setAttribute('aria-pressed',F.bypass?'true':'false');
+}
+async function fStartAudio(){
+  const buf=await eBuffer();
+  if(!buf){ $('#fFb').className='gfb'; $('#fFb').textContent='음악 파일을 먼저 올려 주세요.'; return false; }
+  fStopAudio(); const ctx=ac();
+  const src=ctx.createBufferSource(); src.buffer=buf; src.loop=true;
+  const fx=fG().make(ctx), dry=ctx.createGain(), wet=ctx.createGain(), lim=ctx.createDynamicsCompressor(), master=ctx.createGain();
+  lim.threshold.value=-2; lim.knee.value=0; lim.ratio.value=20; lim.attack.value=.002; lim.release.value=.15;
+  master.gain.setValueAtTime(0,ctx.currentTime); master.gain.setTargetAtTime(.8,ctx.currentTime,.03);
+  if(fx.dry){ src.connect(fx.dry); fx.dry.connect(dry); } else src.connect(dry);
+  src.connect(fx.inp); fx.out.connect(wet); dry.connect(lim); wet.connect(lim); lim.connect(master); master.connect(ctx.destination);
+  const off=E.src==='file'&&buf.duration>12?Math.random()*(buf.duration-10):0; src.start(ctx.currentTime+.02,off);
+  F.nodes={src,fx,dry,wet,master}; if(F.cur!=null) fApply(fOpts()[F.cur]); else fApply(fOpts()[0]);
+  fApplyAB(true); $('#fStop').disabled=false; $('#fAB').disabled=false; return true;
+}
+function fStopAudio(){
+  if(!F.nodes) return; const ctx=ac(), {src,master}=F.nodes; F.nodes=null;
+  master.gain.setTargetAtTime(0,ctx.currentTime,.02); try{ src.stop(ctx.currentTime+.12); }catch(e){}
+  setTimeout(()=>{ try{ master.disconnect(); }catch(e){} },400);
+  $('#fStop').disabled=true; $('#fAB').disabled=true;
+}
+const fKey=()=>`${F.game}-${fL()}`;
+function fStatus(){ const best=F.best[fKey()];
+  $('#fScore').textContent=`${Math.min(F.q,F.total)} / ${F.total}문제 · 맞힘 ${F.ok} · 연속 ${F.streak}${best!=null?` · 최고 ${best}/${F.total}`:''}`;
+  $('#fNext').hidden=!F.answered; }
+function fRender(){
+  const g=fG(), lv=$('#fLv'); lv.innerHTML='';
+  g.levels.forEach((L,i)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=L.label; b.setAttribute('aria-selected',i===fL()?'true':'false');
+    b.addEventListener('click',()=>{ F.lv[F.game]=i; fReset(); fRender(); $('#fFb').className='gfb'; $('#fFb').textContent='난이도를 바꿨어요. ▶ 문제 듣기로 새로 시작해요.'; }); lv.appendChild(b); });
+  const box=$('#fAns'); box.innerHTML=''; const opts=fOpts();
+  box.style.gridTemplateColumns=F.game==='pan'?`repeat(${Math.min(opts.length,9)},minmax(0,1fr))`:'repeat(auto-fill,minmax(130px,1fr))';
+  box.classList.toggle('panrow',F.game==='pan');
+  opts.forEach((o,i)=>{ const b=document.createElement('button'); b.type='button'; b.className='gbtn fb'; b.dataset.i=i; b.textContent=o.l; b.addEventListener('click',()=>fAnswer(i,b)); box.appendChild(b); });
+  $('#fAB').textContent=g.ab; fStatus();
+}
+function fReset(){ F.q=0; F.ok=0; F.streak=0; F.cur=null; F.answered=false; F.bypass=false; $('#fPlay').textContent='▶ 문제 듣기'; }
+function fSetup(game){ if(F.game!==game){ fStopAudio(); F.game=game; fReset(); } fRender();
+  $('#fFb').className='gfb'; $('#fFb').textContent=`▶ 문제 듣기를 누르면 ${fG().name}가 걸린 소리가 나와요. ${fG().hint}`; }
+async function fNew(){
+  if(F.q>=F.total){ F.q=0; F.ok=0; F.streak=0; }
+  const n=fOpts().length; let i; do{ i=Math.floor(Math.random()*n); }while(n>1&&i===F.cur&&Math.random()<.7);
+  F.cur=i; F.answered=false; F.bypass=false;
+  document.querySelectorAll('#fAns .gbtn').forEach(b=>b.classList.remove('right','wrong'));
+  if(!F.nodes){ if(!await fStartAudio()) return; } else { fApply(fOpts()[i]); fApplyAB(); }
+  $('#fFb').className='gfb'; $('#fFb').textContent=`"${fG().ab}"와 번갈아 들으며 어떤 설정인지 골라 보세요.`;
+  $('#fPlay').textContent='↻ 처음부터 다시'; fStatus();
+}
+function fAnswer(i,btn){
+  const opts=fOpts();
+  if(F.cur==null){ $('#fFb').textContent='▶ 문제 듣기를 먼저 눌러 주세요.'; return; }
+  if(F.answered){ if(F.nodes){ fApply(opts[i]); F.bypass=false; fApplyAB(); } $('#fFb').className='gfb'; $('#fFb').textContent=`지금 들리는 소리: ${opts[i].l}. ${opts[i].t}`; return; }
+  F.answered=true; F.q++; const right=i===F.cur, o=opts[F.cur];
+  if(right){ F.ok++; F.streak++; } else F.streak=0;
+  document.querySelectorAll('#fAns .gbtn').forEach(b=>{ if(+b.dataset.i===F.cur) b.classList.add('right'); else if(b===btn) b.classList.add('wrong'); });
+  $('#fFb').className='gfb '+(right?'ok':'no');
+  $('#fFb').textContent=`${right?'정답!':'아쉬워요.'} 정답: ${o.l}. ${o.t} 다른 버튼을 누르면 그 설정으로 바꿔서 비교할 수 있어요.`;
+  if(F.q>=F.total){ const k=fKey(); if(F.best[k]==null||F.ok>F.best[k]){ F.best[k]=F.ok; try{ localStorage.setItem('hwaeum:fxbest',JSON.stringify(F.best)); }catch(e){} }
+    $('#fFb').textContent+=` · 끝! ${F.total}문제 중 ${F.ok}개 맞혔어요.`; $('#fNext').textContent='다시 하기'; }
+  else $('#fNext').textContent='다음 문제';
+  fStatus();
+}
+$('#fPlay').addEventListener('click',async()=>{ if(F.cur==null||F.answered) await fNew(); else await fStartAudio(); });
+$('#fNext').addEventListener('click',()=>fNew());
+$('#fAB').addEventListener('click',()=>{ if(!F.nodes) return; F.bypass=!F.bypass; fApplyAB(); });
+$('#fStop').addEventListener('click',()=>{ fStopAudio(); $('#fPlay').textContent=F.cur!=null&&!F.answered?'▶ 이어서 듣기':'▶ 문제 듣기'; });
+
+try{ const v=localStorage.getItem('hwaeum:trtab'); if(v&&v!=='wave'&&document.querySelector(`#trainSeg button[data-v="${v}"]`)) trTab(v); }catch(e){}
 
 // theme / resize
 window.addEventListener('resize',()=>layout());
