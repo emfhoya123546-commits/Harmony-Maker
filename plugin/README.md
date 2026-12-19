@@ -17,4 +17,4 @@
 
 ## 빌드
 `plugin/` 폴더가 바뀌면 GitHub Actions가 윈도우용 VST3를 자동으로 빌드하고 릴리스에 올려요.
-직접 빌드하려면 Visual Studio 2022와 WebView2 NuGet 패키지가 필요해요 (`.github/workflows/build-plugin.yml` 참고).
+직접 빌드하려면 Visual Studio(C++ 데스크톱 개발)와 WebView2 NuGet 패키지가 필요해요 (`.github/workflows/build-plugin.yml` 참고).
