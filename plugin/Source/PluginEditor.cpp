@@ -197,18 +197,18 @@ HarmonyMakerEditor::HarmonyMakerEditor (HarmonyMakerProcessor& p)
         .withNativeIntegrationEnabled()
         .withKeepPageLoadedWhenBrowserIsHidden()
         .withResourceProvider ([this] (const String& url) { return getResource (url); })
-        .withNativeFunction ("getState", [this] (const Array<var>&, auto complete)
+        .withNativeFunction ("getState", [this] (const Array<var>&, WebBrowserComponent::NativeFunctionCompletion complete)
         {
             complete (processor.getEditorState());
         })
-        .withNativeFunction ("saveState", [this] (const Array<var>& args, auto complete)
+        .withNativeFunction ("saveState", [this] (const Array<var>& args, WebBrowserComponent::NativeFunctionCompletion complete)
         {
             if (args.size() > 0)
                 processor.setEditorState (args[0].toString());
 
             complete (true);
         })
-        .withNativeFunction ("setDragMidi", [this] (const Array<var>& args, auto complete)
+        .withNativeFunction ("setDragMidi", [ed = this] (const Array<var>& args, WebBrowserComponent::NativeFunctionCompletion complete)
         {
             if (args.size() < 3)
             {
@@ -220,7 +220,7 @@ HarmonyMakerEditor::HarmonyMakerEditor (HarmonyMakerProcessor& p)
 
             if (args[0].toString().isEmpty() || ! Base64::convertFromBase64 (decoded, args[0].toString()))
             {
-                MessageManager::callAsync ([safe = SafePointer<HarmonyMakerEditor> (this)]
+                MessageManager::callAsync ([safe = SafePointer<HarmonyMakerEditor> (ed)]
                 {
                     if (safe != nullptr)
                         safe->dragZone.setFile ({}, {});
@@ -234,11 +234,11 @@ HarmonyMakerEditor::HarmonyMakerEditor (HarmonyMakerProcessor& p)
             if (! name.endsWithIgnoreCase (".mid"))
                 name << ".mid";
 
-            auto f = getTempFolder().getChildFile (name);
+            auto f = HarmonyMakerEditor::getTempFolder().getChildFile (name);
             const bool ok = f.replaceWithData (decoded.getData(), decoded.getDataSize());
             auto label = args[2].toString();
 
-            MessageManager::callAsync ([safe = SafePointer<HarmonyMakerEditor> (this), f, label, ok]
+            MessageManager::callAsync ([safe = SafePointer<HarmonyMakerEditor> (ed), f, label, ok]
             {
                 if (safe != nullptr)
                 {
