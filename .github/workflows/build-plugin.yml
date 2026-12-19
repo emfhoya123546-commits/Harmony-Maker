@@ -1,0 +1,59 @@
+name: Build Harmony Maker plugin (Windows)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'plugin/**'
+      - 'index.html'
+      - '.github/workflows/build-plugin.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get the WebView2 SDK
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'nuget'
+          nuget install Microsoft.Web.WebView2 -Version 1.0.1901.177 -OutputDirectory $dir
+          "WEBVIEW2_DIR=$($dir -replace '\\','/')" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Configure
+        shell: pwsh
+        run: cmake -S plugin -B build -G "Visual Studio 17 2022" -A x64 "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$env:WEBVIEW2_DIR"
+
+      - name: Build
+        run: cmake --build build --config Release --target HarmonyMaker_VST3 HarmonyMaker_Standalone --parallel
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $art = 'build/HarmonyMaker_artefacts/Release'
+          $out = 'HarmonyMaker-Windows'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item -Recurse "$art/VST3/Harmony Maker.vst3" $out
+          Copy-Item "$art/Standalone/Harmony Maker.exe" $out
+          Compress-Archive -Path "$out/*" -DestinationPath 'HarmonyMaker-Windows.zip' -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HarmonyMaker-Windows
+          path: HarmonyMaker-Windows.zip
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: plugin-v0.1.${{ github.run_number }}
+          name: Harmony Maker 0.1.${{ github.run_number }} (Windows VST3)
+          body: |
+            화음 쌓기 VST3 플러그인 (윈도우).
+            압축을 풀고 "Harmony Maker.vst3" 폴더를 C:\Program Files\Common Files\VST3 에 넣은 다음 Cubase를 다시 켜세요.
+          files: HarmonyMaker-Windows.zip
+          make_latest: true

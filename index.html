@@ -406,6 +406,10 @@ input[type=number]{width:64px;font-family:var(--f-mono);font-variant-numeric:tab
       <label class="chk"><input type="checkbox" id="exMel" checked> 원 멜로디 트랙 포함</label>
       <label class="chk"><input type="checkbox" id="exChords"> 코드 반주 트랙 포함</label>
       <label class="chk"><input type="checkbox" id="exSep" checked> 화음마다 따로 된 .mid도 같이</label>
+      <div class="pane" id="hostBox" hidden>
+        <label class="fld"><span>Cubase로 끌어갈 내용</span><select id="dragMode" style="flex:1;min-width:0"><option value="harm">화음만 · 트랙별</option><option value="merge">화음만 · 한 트랙으로</option><option value="all">멜로디 + 화음 · 트랙별</option></select></label>
+        <p class="hint">창 아래쪽 분홍 칸을 잡고 Cubase로 끌어다 놓으면 돼요. 멜로디 파트와 같은 마디에 놓아야 박자가 맞아요.</p>
+      </div>
       <button class="btn primary" id="exportBtn">화음 MIDI 저장</button>
       <p class="hint">.zip 안에 .mid 파일이 들어 있어요. 압축을 풀고 Cubase로 드래그하면 트랙별로 들어가요.</p>
       <button class="btn" id="xmlBtn">악보 저장 (MusicXML)</button>
@@ -580,6 +584,8 @@ input[type=number]{width:64px;font-family:var(--f-mono);font-variant-numeric:tab
 
 <script>
 (()=>{
+const HOSTED=!!(window.__JUCE__&&window.__JUCE__.backend);
+const HOST={ready:false,save:null,setDrag:null};
 const THEME_KEY='hwaeum:theme';
 function setTheme(t,save){ document.documentElement.setAttribute('data-theme',t);
   const b=document.getElementById('themeBtn'); if(b){ b.textContent=t==='dark'?'라이트 모드':'다크 모드'; b.setAttribute('aria-pressed',t==='dark'?'true':'false'); }
@@ -1802,7 +1808,11 @@ function projectData(){
 }
 function scheduleSave(){
   if(!BOOTED) return; clearTimeout(saveT);
-  saveT=setTimeout(()=>{ try{ localStorage.setItem('hwaeum:auto',JSON.stringify(projectData())); $('#savedNote').textContent='자동 저장됨'; }catch(e){ $('#savedNote').textContent=''; } },700);
+  saveT=setTimeout(()=>{
+    if(HOSTED){ if(HOST.ready&&HOST.save){ HOST.save(JSON.stringify(projectData())); $('#savedNote').textContent='Cubase 프로젝트에 저장됨'; } }
+    else { try{ localStorage.setItem('hwaeum:auto',JSON.stringify(projectData())); $('#savedNote').textContent='자동 저장됨'; }catch(e){ $('#savedNote').textContent=''; } }
+  },700);
+  hostPushDrag();
 }
 function loadProject(o){
   if(!o||typeof o!=='object'||!Array.isArray(o.melody)||!Array.isArray(o.chords)) throw new Error('bad');
@@ -2027,15 +2037,15 @@ function importGroups(r){
   fillTrackSel(bi);
   applyMidi(bi,!hasKey);
 }
-$('#scoreFile').addEventListener('change',async e=>{
-  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+$('#scoreFile').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; if(f) loadScoreFile(f); });
+async function loadScoreFile(f){
   let r;
   try{ const text=/\.mxl$/i.test(f.name)?await unzipScore(await f.arrayBuffer()):await f.text(); r=parseMusicXML(text); }
   catch(err){ toast(err&&err.message||'악보 파일을 읽지 못했어요'); return; }
   if(!r.groups.length){ toast('악보에 음이 없어요'); return; }
   importGroups(r);
   toast(`${f.name} 불러왔어요${r.harms.length?' · 코드 기호도 같이':''}`);
-});
+}
 
 // ---------- score image (Claude) ----------
 let SAMPLE=null, IMGMAX=4, IMGCTL=null;
@@ -2609,6 +2619,53 @@ $('#fStop').addEventListener('click',()=>{ fStopAudio(); $('#fPlay').textContent
 
 try{ const v=localStorage.getItem('hwaeum:trtab'); if(v&&v!=='wave'&&document.querySelector(`#trainSeg button[data-v="${v}"]`)) trTab(v); }catch(e){}
 
+// ---------- dropped files (page and plugin) ----------
+async function openDroppedFile(f){
+  if(/\.(mid|midi)$/i.test(f.name)){ await loadMidi(f); return; }
+  if(/\.(musicxml|xml|mxl)$/i.test(f.name)){ await loadScoreFile(f); return; }
+  toast('MIDI나 악보(MusicXML) 파일만 놓을 수 있어요');
+}
+const onFileInput=e=>!!(e.target&&e.target.closest&&e.target.closest('input[type=file]'));
+document.addEventListener('dragover',e=>{ if(onFileInput(e)) return; if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){ e.preventDefault(); e.dataTransfer.dropEffect='copy'; } });
+document.addEventListener('drop',e=>{ if(onFileInput(e)) return; const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]; if(!f) return; e.preventDefault(); openDroppedFile(f); });
+
+// ---------- plugin host bridge (Harmony Maker VST3) ----------
+function b64FromBytes(u8){ let s=''; for(let i=0;i<u8.length;i+=0x8000) s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(s); }
+function bytesFromB64(b){ const s=atob(b), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; }
+function buildDragMidi(){
+  computeHarm();
+  const mode=$('#dragMode').value, CH=[1,2,3,4,5,6,7,8,11,12,13,14,15];
+  const tr=activeTracks().filter(t=>S.harm[t.id]&&S.harm[t.id].length);
+  if(!tr.length) return null;
+  let tracks;
+  if(mode==='merge') tracks=[{name:'Harmony',ch:1,prog:52,notes:tr.flatMap(t=>S.harm[t.id])}];
+  else tracks=tr.map((t,i)=>({name:t.en||t.label,ch:CH[i%CH.length],prog:52,notes:S.harm[t.id]}));
+  if(mode==='all') tracks.unshift({name:S.hmode==='satb'?`Melody (${VEN[S.satb.mel]})`:'Melody',ch:0,prog:0,notes:S.melody.filter(n=>n.s<totalBeats())});
+  return {bytes:writeMidi(tracks),count:tracks.length};
+}
+let hostT=null;
+function hostPushDrag(){
+  if(!HOSTED||!HOST.ready||!HOST.setDrag) return;
+  clearTimeout(hostT);
+  hostT=setTimeout(()=>{ try{ const r=buildDragMidi();
+    if(!r){ HOST.setDrag('','',''); return; }
+    HOST.setDrag(b64FromBytes(r.bytes),`${fname()}_harmony.mid`,`${r.count}트랙`); }catch(e){} },250);
+}
+async function hostInit(){
+  if(!HOSTED) return;
+  document.documentElement.classList.add('in-plugin');
+  $('#hostBox').hidden=false;
+  const so=document.querySelector('#eSrc option[value="song"]'); if(so){ so.remove(); E.src='beat'; $('#eSrc').value='beat'; }
+  let J; try{ J=await import('./juce/index.js'); }catch(e){ return; }
+  const nf=n=>J.getNativeFunction(n);
+  HOST.save=nf('saveState'); HOST.setDrag=nf('setDragMidi'); const getState=nf('getState');
+  window.__JUCE__.backend.addEventListener('hmMidiIn',d=>{ try{ const f=new File([bytesFromB64(d.b64)],d.name); openDroppedFile(f); }catch(e){ toast('파일을 읽지 못했어요'); } });
+  window.__JUCE__.backend.addEventListener('hmHostState',d=>{ try{ if(d&&d.json){ loadProject(JSON.parse(d.json)); } }catch(e){} });
+  try{ const st=await getState(); if(st){ loadProject(JSON.parse(st)); } }catch(e){}
+  HOST.ready=true; hostPushDrag();
+}
+$('#dragMode').addEventListener('change',hostPushDrag);
+
 // theme / resize
 window.addEventListener('resize',()=>layout());
 try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw()); }catch(e){}
@@ -2622,9 +2679,10 @@ document.querySelectorAll('details.guide').forEach(d=>{
 (function(){ const top=document.querySelector('.top'); const set=()=>document.documentElement.style.setProperty('--toph',top.offsetHeight+'px'); set();
   try{ new ResizeObserver(()=>{ set(); layout(); }).observe(top); }catch(e){ window.addEventListener('resize',set); } })();
 refreshAll(true);
-try{ const raw=localStorage.getItem('hwaeum:auto'); if(raw){ const o=JSON.parse(raw); if(o&&o.real){ loadProject(o); toast('지난번 작업을 불러왔어요'); } } }catch(e){}
+if(!HOSTED) try{ const raw=localStorage.getItem('hwaeum:auto'); if(raw){ const o=JSON.parse(raw); if(o&&o.real){ loadProject(o); toast('지난번 작업을 불러왔어요'); } } }catch(e){}
 BOOTED=true;
 initSample();
+hostInit();
 try{ if(localStorage.getItem('hwaeum:helpSeen')==null){ hOpen(); $('#hNoAuto').checked=true; } }catch(e){}
 try{ const v=localStorage.getItem('view'); if(v==='roll'||v==='chords') setView(v); }catch(e){}
 })();
